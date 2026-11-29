@@ -153,6 +153,9 @@ class Store(context: Context) {
         }
     } ?: DEFAULT_HABITS
 
+    /** false — пользователь ещё не прошёл опрос и не менял привычки. */
+    fun hasHabits() = prefs.contains(HABITS)
+
     fun saveHabits(habits: List<Habit>) = write(HABITS, JSONArray(habits.map {
         JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon)
             .put("days", JSONArray(it.days.sorted())).put("steps", JSONArray(it.steps))

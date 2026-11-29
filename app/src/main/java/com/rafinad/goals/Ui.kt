@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -57,16 +58,31 @@ private fun scheme(dark: Boolean): ColorScheme {
         secondary = Accent, onSecondary = Paper, secondaryContainer = Accent.copy(alpha = 0.18f).compositeOver(bg),
         onSecondaryContainer = fg, tertiary = Accent, onTertiary = Paper,
         background = bg, onBackground = fg, surface = tint(0.04f), onSurface = fg,
-        surfaceVariant = tint(0.08f), onSurfaceVariant = tint(0.55f),
+        surfaceVariant = tint(0.08f), onSurfaceVariant = tint(0.62f), // 0.62 — контраст не ниже 4.5:1
         surfaceContainerLowest = bg, surfaceContainerLow = tint(0.03f), surfaceContainer = tint(0.04f),
         surfaceContainerHigh = tint(0.06f), surfaceContainerHighest = tint(0.08f),
         outline = tint(0.3f), outlineVariant = tint(0.12f),
     )
 }
 
+// Один шрифт, два начертания, крупнее стандартного — легче читать.
+private val base = Typography()
+private val AppType = base.copy(
+    headlineMedium = base.headlineMedium.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium),
+    headlineSmall = base.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium),
+    titleLarge = base.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
+    titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+    titleSmall = base.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = base.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
+    bodyMedium = base.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp),
+    bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
+    labelLarge = base.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp),
+    labelMedium = base.labelMedium.copy(fontSize = 13.sp, letterSpacing = 0.sp),
+)
+
 @Composable
 fun AppTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = scheme(isSystemInDarkTheme()), content = content)
+    MaterialTheme(colorScheme = scheme(isSystemInDarkTheme()), typography = AppType, content = content)
 
 /** Монохромные иконки категорий. Ключ хранится в записи. */
 val CATEGORY_ICONS: Map<String, ImageVector> = linkedMapOf(
@@ -162,7 +178,7 @@ fun DatePick(
 
 @Composable
 fun ScreenTitle(text: String) =
-    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
+    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
 
 @Composable
@@ -170,7 +186,7 @@ fun Section(title: String, trailing: String? = null, content: @Composable Column
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                 if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -10,10 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -37,7 +35,7 @@ fun DayScreen(
             Column(Modifier.weight(1f)) {
                 Text(if (isToday) "Сегодня" else "${date.year}", style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(date.format(DAY_FORMAT), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Text(date.format(DAY_FORMAT), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
             }
             if (!isToday) TextButton(onToday) { Text("К сегодня") }
             IconButton(onProfile) { Icon(Icons.Default.Person, "Профиль") }
@@ -69,18 +67,14 @@ private fun progress(tasks: List<Task>) = if (tasks.isEmpty()) null else "${task
 @Composable
 private fun QuoteCard(q: Quote, onNext: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = c.primary, contentColor = c.onPrimary) {
+    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = c.surface) {
         Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("МЫСЛЬ ДНЯ", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 1.2.sp, color = c.onPrimary.copy(alpha = 0.6f))
-                IconButton(onNext) { Icon(Icons.Default.Refresh, "Другая мысль") }
+                Text("Мысль дня", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = Accent)
+                IconButton(onNext) { Icon(Icons.Default.Refresh, "Другая мысль", tint = c.onSurfaceVariant) }
             }
-            Column(Modifier.padding(end = 12.dp)) {
-                Text("«${q.text}»", style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic)
-                Spacer(Modifier.height(8.dp))
-                Text("— ${q.author}", style = MaterialTheme.typography.bodySmall, color = c.onPrimary.copy(alpha = 0.7f))
-            }
+            Text(q.text, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleLarge)
+            if (q.author.isNotBlank()) Text("— ${q.author}", Modifier.padding(top = 8.dp), color = c.onSurfaceVariant)
         }
     }
 }

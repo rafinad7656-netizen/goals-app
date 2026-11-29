@@ -89,6 +89,31 @@ class GoalTest {
         assertEquals(5f, averageLevel(listOf(4, 6)))
     }
 
+    @Test fun setupBuildsHabitsFromAnswers() {
+        val h = buildHabits(mapOf("sport" to 1, "sportTime" to 0, "lenses" to 1, "reading" to 2, "growth" to 1, "family" to 2, "mind" to 1))
+        assertEquals(listOf("sport", "hygiene", "work", "family"), h.map { it.id })
+        assertEquals(setOf(1, 3, 5), h[0].days)
+        assertEquals("07:00", h[0].reminder)
+        assertEquals(listOf("Почистить зубы"), h[1].steps)
+        assertEquals(setOf(7), h[3].days)
+        assertEquals(false, buildHabits(mapOf("sport" to NO_SPORT)).any { it.id == "sport" })
+    }
+
+    @Test fun agentMessages() {
+        val sport = DEFAULT_HABITS.first { it.id == "sport" }
+        val m = reminderMessage(sport, "Аня")
+        assertEquals("Аня, сейчас время для спорта", m.title)
+        assertEquals(true, m.text.startsWith("Вы занимаетесь спортом 2 раза в неделю, а сегодня как раз день спорта"))
+        val hygiene = reminderMessage(DEFAULT_HABITS.first { it.id == "hygiene" }, "")
+        assertEquals("Уже 21:30, пора готовиться ко сну", hygiene.title)
+        assertEquals(true, "линзы" in hygiene.text)
+        assertEquals("3 раза", times(3)); assertEquals("5 раз", times(5)); assertEquals("1 раз", times(1)); assertEquals("12 раз", times(12))
+    }
+
+    @Test fun soundsDifferByHabitType() {
+        assertEquals(DEFAULT_HABITS.size, DEFAULT_HABITS.map { soundOf(it) }.toSet().size)
+    }
+
     @Test fun listHelpers() {
         assertEquals(listOf(1, 9, 3), listOf(1, 2, 3).replace(1, 9))
         assertEquals(listOf(1, 3), listOf(1, 2, 3).without(1))

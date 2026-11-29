@@ -17,7 +17,7 @@ private val FieldShape = RoundedCornerShape(16.dp)
 private val BIRTHDAY_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", RU)
 private val REASONS = listOf(
     "Хочу изменить жизнь", "Навести порядок в делах", "Контролировать деньги",
-    "Достигать целей", "Стать продуктивнее",
+    "Достигать смелых целей", "Стать лучше", "Стать продуктивнее",
 )
 
 /** Создание профиля при первом запуске; с onCancel — редактирование. */
@@ -38,7 +38,9 @@ fun ProfileScreen(initial: Profile?, onCancel: (() -> Unit)?, onSave: (Profile) 
         ) {
             if (onCancel != null) TextButton(onCancel) { Text("← Назад") }
             Text(if (initial == null) "Давайте познакомимся" else "Профиль",
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
+            if (initial == null) Text("Это приложение — ваш чит-код к самым смелым целям: оно подстроится под вас, "
+                + "напомнит о главном и поможет каждый день становиться лучше.", style = MaterialTheme.typography.bodyLarge)
             Text("Чтобы приложение обращалось к вам лично. Данные остаются только на этом телефоне, интернет не нужен.",
                 color = c.onSurfaceVariant)
 

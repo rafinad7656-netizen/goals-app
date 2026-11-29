@@ -38,13 +38,13 @@ private val WEEKDAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "�
 
 private fun fmt(v: Float) = String.format(RU, "%.1f", v)
 
-private fun schedule(h: Habit): String {
+fun habitSchedule(h: Habit): String {
     val days = if (h.days.isEmpty()) "Каждый день" else h.days.sorted().joinToString(", ") { WEEKDAYS[it - 1] }
     return if (h.reminder.isBlank()) days else "$days · напоминание ${h.reminder}"
 }
 
 @Composable
-fun HabitsScreen(store: Store) {
+fun HabitsScreen(store: Store, onSetup: () -> Unit) {
     val ctx = LocalContext.current
     var habits by remember { mutableStateOf(store.habits()) }
     var date by remember { mutableStateOf(LocalDate.now()) }
@@ -89,6 +89,9 @@ fun HabitsScreen(store: Store) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Новая привычка")
             }
         }
+        item {
+            TextButton(onSetup, Modifier.fillMaxWidth()) { Text("Подобрать привычки заново по вопросам", color = Accent) }
+        }
     }
 
     editing?.let { h ->
@@ -118,7 +121,7 @@ private fun LevelCard(level: Float?) {
         Column(Modifier.padding(20.dp)) {
             Text("Уровень дня", color = c.onPrimary.copy(alpha = 0.6f))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(level?.let { fmt(it) } ?: "0", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+                Text(level?.let { fmt(it) } ?: "0", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Medium)
                 Text(" / 10", color = c.onPrimary.copy(alpha = 0.6f), modifier = Modifier.padding(bottom = 6.dp))
             }
             Text(word, color = c.onPrimary.copy(alpha = 0.7f))
@@ -136,9 +139,9 @@ private fun HabitCard(store: Store, habit: Habit, mark: HabitMark, date: LocalDa
                 CategoryBadge(habit.icon, income = true)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(habit.name, style = MaterialTheme.typography.titleMedium)
-                    Text(schedule(habit), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    Text(habitSchedule(habit), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                 }
-                Text("${mark.level}/10", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                Text("${mark.level}/10", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
                     color = if (mark.level > 0) Accent else c.onSurfaceVariant)
                 IconButton(onEdit) { Icon(Icons.Outlined.Edit, "Изменить привычку", tint = c.onSurfaceVariant) }
             }
@@ -272,6 +275,7 @@ private fun HabitEditor(habit: Habit, onDismiss: () -> Unit, onDelete: (() -> Un
 @Composable
 fun HabitsSummary(store: Store, onOpen: () -> Unit) {
     val habits = remember { store.habits() }
+    val name = remember { store.profile()?.name.orEmpty() }
     val today = LocalDate.now()
     val week = remember { (0L..6L).map { today.minusDays(it) }.associateWith { store.marks(it) } }
     val todayMarks = week[today].orEmpty()
@@ -282,10 +286,11 @@ fun HabitsSummary(store: Store, onOpen: () -> Unit) {
         h.plannedOn(today) && (todayMarks[h.id]?.level ?: 0) < 10 &&
             runCatching { !now.isBefore(LocalTime.parse(h.reminder)) }.getOrDefault(false)
     }.forEach { h ->
+        val msg = reminderMessage(h, name)
         Surface(onOpen, Modifier.fillMaxWidth(), shape = CardShape, color = Accent, contentColor = Paper) {
             Column(Modifier.padding(16.dp)) {
-                Text("Пора: ${h.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (h.steps.isNotEmpty()) Text(h.steps.joinToString(" · "))
+                Text(msg.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text(msg.text)
             }
         }
     }

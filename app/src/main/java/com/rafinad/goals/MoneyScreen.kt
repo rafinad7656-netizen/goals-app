@@ -90,7 +90,7 @@ fun MoneyScreen(store: Store) {
                             Text("Баланс", Modifier.weight(1f), color = c.onPrimary.copy(alpha = 0.6f))
                             Icon(Icons.Outlined.Edit, "Указать баланс", Modifier.size(18.dp), tint = c.onPrimary.copy(alpha = 0.6f))
                         }
-                        Text(money(total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+                        Text(money(total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Medium)
                         if (start == 0L && entries.isEmpty()) Text("Нажмите, чтобы указать, сколько у вас денег сейчас",
                             style = MaterialTheme.typography.bodySmall, color = c.onPrimary.copy(alpha = 0.6f))
                         Spacer(Modifier.height(12.dp))
@@ -151,7 +151,7 @@ fun MoneyScreen(store: Store) {
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Новая запись", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Новая запись", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             Segments(income) { income = it; selected = null }
             PlainField(amount, { v -> amount = v.filter { it.isDigit() }.take(12) }, "Сумма, ₸",
                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
@@ -242,7 +242,7 @@ private fun DayHeader(date: LocalDate, spent: Long) {
         else -> date.format(DAY_HEADER)
     }
     Row(Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
         if (spent > 0) Text("−" + money(spent), style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -301,7 +301,7 @@ private fun Donut(totals: List<CategoryTotal>, center: String) {
                 angle += sweep
             }
         }
-        Text(center, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(center, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
     }
 }
 

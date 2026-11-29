@@ -42,9 +42,9 @@ class MainActivity : ComponentActivity() {
 enum class Tab(val label: String, val icon: ImageVector) {
     DAY("День", Icons.Outlined.WbSunny),
     HABITS("Привычки", Icons.Outlined.CheckCircle),
-    CALENDAR("Календарь", Icons.Outlined.DateRange),
+    CALENDAR("Месяц", Icons.Outlined.DateRange),
     GOALS("Цели", Icons.Outlined.Flag),
-    MONEY("Финансы", Icons.Outlined.AccountBalanceWallet),
+    MONEY("Деньги", Icons.Outlined.AccountBalanceWallet),
 }
 
 @Composable
@@ -59,8 +59,16 @@ fun App(store: Store) {
         return
     }
 
-    // Android 13+: спросить разрешение на уведомления о привычках
     val ctx = LocalContext.current
+    var setup by rememberSaveable { mutableStateOf(!store.hasHabits()) }
+    if (setup) {
+        SetupScreen(p.name) { habits ->
+            Reminders.sync(ctx, store.habits(), habits); store.saveHabits(habits); setup = false
+        }
+        return
+    }
+
+    // Android 13+: спросить разрешение на уведомления о привычках
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -89,7 +97,7 @@ fun App(store: Store) {
                 Tab.DAY -> DayScreen(store, date, QUOTES[tip], nextTip, { editingProfile = true }, { tab = Tab.HABITS }) {
                     date = LocalDate.now()
                 }
-                Tab.HABITS -> HabitsScreen(store)
+                Tab.HABITS -> HabitsScreen(store) { setup = true }
                 Tab.CALENDAR -> CalendarScreen(store, date) { date = it; tab = Tab.DAY }
                 Tab.GOALS -> GoalsScreen(store)
                 Tab.MONEY -> MoneyScreen(store)
@@ -101,8 +109,8 @@ fun App(store: Store) {
         val q = QUOTES[tip]
         AlertDialog(
             onDismissRequest = { showTip = false },
-            confirmButton = { TextButton({ showTip = false }) { Text("Спасибо") } },
-            dismissButton = { TextButton(nextTip) { Text("Ещё совет") } },
+            confirmButton = { TextButton({ showTip = false }) { Text("Вперёд") } },
+            dismissButton = { TextButton(nextTip) { Text("Ещё мысль") } },
             title = {
                 Text(if (isBirthday(p.birthday, LocalDate.now())) "С днём рождения, ${p.name}!"
                      else "${greeting(LocalTime.now().hour)}, ${p.name}!")
@@ -117,11 +125,13 @@ fun App(store: Store) {
                         Text("Помните, зачем вы здесь: ${p.reason}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(16.dp))
                     }
-                    Text("СОВЕТ ДНЯ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Мысль дня", style = MaterialTheme.typography.labelLarge, color = Accent)
                     Spacer(Modifier.height(6.dp))
                     Text("«${q.text}»", style = MaterialTheme.typography.bodyLarge)
-                    Spacer(Modifier.height(8.dp))
-                    Text("— ${q.author}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (q.author.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("— ${q.author}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             },
             shape = CardShape,

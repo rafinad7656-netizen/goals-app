@@ -57,7 +57,7 @@ fun NudgeBlock(kind: NudgeKind, mainGoal: String) {
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = c.surfaceVariant) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
             Text(lead)
             Text(fact.text, style = MaterialTheme.typography.bodyMedium)
             Text(fact.source, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
