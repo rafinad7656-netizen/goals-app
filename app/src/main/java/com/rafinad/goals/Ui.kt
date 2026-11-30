@@ -38,15 +38,27 @@ import java.util.Locale
 val RU: Locale = Locale.forLanguageTag("ru")
 val CardShape = RoundedCornerShape(20.dp)
 
-// Вся палитра — три цвета. Остальные оттенки — их прозрачность.
+// Основа интерфейса — три цвета. Цветными бывают только деньги: доход, расход и категории.
 val Paper = Color(0xFFFAFAF7)
 val Ink = Color(0xFF1C1C1E)
 val Accent = Color(0xFF2E9E6B)
 
-/** Доход — акцентом, расход — основным цветом текста. */
+/** Доход — зелёный, расход — красный. */
 val Income = Accent
-val Expense: Color
-    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
+val Expense = Color(0xFFE04848)
+
+/** Цвета категорий: мягкие, различимые в светлой и тёмной теме, без красного и зелёного дохода. */
+private val CATEGORY_COLORS = listOf(
+    0xFF4C8DF6, 0xFFF2994A, 0xFF9B6CF0, 0xFF2BB3A5, 0xFFE8618C, 0xFFE2B93B,
+    0xFF6B7FD7, 0xFFD9774B, 0xFF3FA7D6, 0xFFB07A4F, 0xFF8E9AAF, 0xFFC86DD7,
+).map { Color(it) }
+
+/** Цвет по номеру категории в списке — у первых двенадцати он свой. */
+fun categoryColor(index: Int): Color = CATEGORY_COLORS[Math.floorMod(index, CATEGORY_COLORS.size)]
+
+/** Цвет категории по названию; без категории — серый (null). */
+fun List<Category>.colorOf(name: String): Color? =
+    if (name.isBlank()) null else categoryColor(indexOfFirst { it.name == name }.takeIf { it >= 0 } ?: name.hashCode())
 
 private fun scheme(dark: Boolean): ColorScheme {
     val bg = if (dark) Ink else Paper
@@ -129,14 +141,15 @@ private val LEGACY_EMOJI = mapOf(
 
 fun categoryIcon(key: String): ImageVector? = CATEGORY_ICONS[key] ?: CATEGORY_ICONS[LEGACY_EMOJI[key]]
 
-/** Круглая подложка с иконкой категории; без категории — знак +/−. */
+/** Круглая подложка с иконкой категории; color — цвет категории, без него — доход/расход. */
 @Composable
-fun CategoryBadge(icon: String, income: Boolean, size: Dp = 40.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+fun CategoryBadge(icon: String, income: Boolean, size: Dp = 40.dp, color: Color? = null) {
+    val tint = color ?: if (income) Income else Expense
+    Box(Modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.15f)),
         contentAlignment = Alignment.Center) {
         val v = categoryIcon(icon)
-        if (v != null) Icon(v, null, Modifier.size(size * 0.5f), tint = if (income) Income else Expense)
-        else Text(if (income) "+" else "−", color = if (income) Income else Expense)
+        if (v != null) Icon(v, null, Modifier.size(size * 0.5f), tint = tint)
+        else Text(if (income) "+" else "−", color = tint)
     }
 }
 

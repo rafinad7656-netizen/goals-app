@@ -37,8 +37,6 @@ import java.time.format.DateTimeFormatter
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", RU)
 private val DAY_HEADER = DateTimeFormatter.ofPattern("d MMMM, EEEE", RU)
 
-/** Оттенки акцента для диаграммы — палитра остаётся трёхцветной. */
-private fun shade(i: Int) = Accent.copy(alpha = (1f - i * 0.16f).coerceAtLeast(0.15f))
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -111,11 +109,11 @@ fun MoneyScreen(store: Store) {
                     } else {
                         val sum = totals.sumOf { it.total }
                         Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                            Donut(totals, money(sum))
+                            Donut(totals.map { (cats.colorOf(it.name) ?: c.onSurfaceVariant) to it.total }, money(sum))
                         }
-                        totals.forEachIndexed { i, t ->
+                        totals.forEach { t ->
                             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(CircleShape).background(shade(i)))
+                                Box(Modifier.size(12.dp).clip(CircleShape).background(cats.colorOf(t.name) ?: c.onSurfaceVariant))
                                 Text(t.name.ifBlank { "Без категории" }, Modifier.weight(1f).padding(start = 10.dp))
                                 Text("${t.total * 100 / sum}%", color = c.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
                                 Text(money(t.total), fontWeight = FontWeight.Medium)
@@ -129,7 +127,7 @@ fun MoneyScreen(store: Store) {
             }
             byDay.forEach { (date, list) ->
                 item(key = "h$date") { DayHeader(LocalDate.parse(date), list.filter { !it.income }.sumOf { it.amount }) }
-                items(list) { m -> EntryRow(m) { update(entries - m) } }
+                items(list) { m -> EntryRow(m, cats.colorOf(m.category)) { update(entries - m) } }
             }
         }
 
@@ -175,8 +173,8 @@ fun MoneyScreen(store: Store) {
                 { add() }, Modifier.fillMaxWidth().height(52.dp),
                 enabled = (amount.toLongOrNull() ?: 0) > 0,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (income) Accent else c.onSurface,
-                    contentColor = if (income) Paper else c.background,
+                    containerColor = if (income) Income else Expense,
+                    contentColor = Color.White,
                 ),
             ) { Text(if (income) "Добавить доход" else "Добавить расход") }
         }
@@ -243,17 +241,16 @@ private fun DayHeader(date: LocalDate, spent: Long) {
     }
     Row(Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
-        if (spent > 0) Text("−" + money(spent), style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (spent > 0) Text("−" + money(spent), style = MaterialTheme.typography.labelLarge, color = Expense)
     }
 }
 
 @Composable
-private fun EntryRow(m: Money, onDelete: () -> Unit) {
+private fun EntryRow(m: Money, color: Color?, onDelete: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = c.surface) {
         Row(Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            CategoryBadge(m.icon, m.income)
+            CategoryBadge(m.icon, m.income, color = color)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(m.category.ifBlank { m.note.ifBlank { if (m.income) "Доход" else "Расход" } })
                 if (m.category.isNotBlank() && m.note.isNotBlank())
@@ -275,27 +272,27 @@ private fun Segments(income: Boolean, onChange: (Boolean) -> Unit) {
             val on = income == value
             Box(
                 Modifier.weight(1f).clip(CircleShape)
-                    .background(if (!on) Color.Transparent else if (value) Accent else c.onSurface)
+                    .background(if (!on) Color.Transparent else if (value) Income else Expense)
                     .clickable { onChange(value) }.padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, fontWeight = FontWeight.Medium,
-                    color = if (!on) c.onSurfaceVariant else if (value) Paper else c.background)
+                    color = if (!on) c.onSurfaceVariant else Color.White)
             }
         }
     }
 }
 
 @Composable
-private fun Donut(totals: List<CategoryTotal>, center: String) {
-    val sum = totals.sumOf { it.total }.toFloat()
+private fun Donut(parts: List<Pair<Color, Long>>, center: String) {
+    val sum = parts.sumOf { it.second }.toFloat()
     Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 22.dp.toPx()
             var angle = -90f
-            totals.forEachIndexed { i, t ->
-                val sweep = 360f * t.total / sum
-                drawArc(shade(i), angle, sweep, useCenter = false,
+            parts.forEach { (color, total) ->
+                val sweep = 360f * total / sum
+                drawArc(color, angle, sweep, useCenter = false,
                     topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke),
                     style = Stroke(stroke))
                 angle += sweep

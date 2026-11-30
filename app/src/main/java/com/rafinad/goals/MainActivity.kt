@@ -92,7 +92,8 @@ fun App(store: Store) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad)) {
+        // клавиатура поднимает содержимое, поле ввода остаётся видно
+        Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding()) {
             when (tab) {
                 Tab.DAY -> DayScreen(store, date, QUOTES[tip], nextTip, { editingProfile = true }, { tab = Tab.HABITS }) {
                     date = LocalDate.now()

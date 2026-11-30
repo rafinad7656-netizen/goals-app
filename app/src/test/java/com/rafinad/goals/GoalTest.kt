@@ -114,6 +114,12 @@ class GoalTest {
         assertEquals(DEFAULT_HABITS.size, DEFAULT_HABITS.map { soundOf(it) }.toSet().size)
     }
 
+    @Test fun categoriesGetDistinctColors() {
+        val colors = DEFAULT_CATEGORIES.map { DEFAULT_CATEGORIES.colorOf(it.name) }
+        assertEquals(colors.size, colors.toSet().size)
+        assertEquals(null, DEFAULT_CATEGORIES.colorOf(""))
+    }
+
     @Test fun listHelpers() {
         assertEquals(listOf(1, 9, 3), listOf(1, 2, 3).replace(1, 9))
         assertEquals(listOf(1, 3), listOf(1, 2, 3).without(1))
