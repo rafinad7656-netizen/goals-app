@@ -82,6 +82,53 @@ fun totalsByCategory(items: List<Money>, income: Boolean): List<CategoryTotal> =
 fun <T> List<T>.replace(i: Int, v: T) = toMutableList().also { it[i] = v }
 fun <T> List<T>.without(i: Int) = filterIndexed { j, _ -> j != i }
 
+/**
+ * Резервная копия: каждое значение SharedPreferences с типом, чтобы восстановить его один в один.
+ * {"app": "com.rafinad.goals", "version": 1, "data": {"money": {"t": "s", "v": "[...]"}, "start_balance": {"t": "l", "v": 0}}}
+ */
+object Backup {
+    const val APP = "com.rafinad.goals"
+    const val VERSION = 1
+
+    fun encode(entries: Map<String, *>): String {
+        val data = JSONObject()
+        entries.toSortedMap().forEach { (key, value) ->
+            if (key.endsWith(".corrupt")) return@forEach
+            val type = when (value) {
+                is String -> "s"
+                is Long -> "l"
+                is Int -> "i"
+                is Boolean -> "b"
+                is Float -> "f"
+                else -> return@forEach // наборы строк приложение не хранит
+            }
+            data.put(key, JSONObject().put("t", type).put("v", if (value is Float) value.toDouble() else value))
+        }
+        return JSONObject().put("app", APP).put("version", VERSION).put("data", data).toString(1)
+    }
+
+    /** @throws IllegalArgumentException если это не копия приложения или она повреждена. */
+    fun decode(text: String): Map<String, Any> = try {
+        val root = JSONObject(text)
+        require(root.optString("app") == APP) { "Это не резервная копия «Цели и задачи»" }
+        require(root.getInt("version") <= VERSION) { "Копия из более новой версии приложения — обновите приложение" }
+        val data = root.getJSONObject("data")
+        data.keys().asSequence().associateWith { key ->
+            val o = data.getJSONObject(key)
+            when (val t = o.getString("t")) {
+                "s" -> o.getString("v")
+                "l" -> o.getLong("v")
+                "i" -> o.getInt("v")
+                "b" -> o.getBoolean("v")
+                "f" -> o.getDouble("v").toFloat()
+                else -> throw IllegalArgumentException("Неизвестный тип значения: $t")
+            }
+        }
+    } catch (e: JSONException) {
+        throw IllegalArgumentException("Файл повреждён или это не резервная копия", e)
+    }
+}
+
 /** Всё хранится в SharedPreferences JSON-строками: цели, каждый день отдельно, финансы. */
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("goals", Context.MODE_PRIVATE)
@@ -178,6 +225,25 @@ class Store(context: Context) {
     fun books(month: YearMonth): Int = prefs.getInt("books_$month", 0)
 
     fun saveBooks(month: YearMonth, n: Int) = prefs.edit().putInt("books_$month", n).apply()
+
+    /** Все данные приложения одним JSON — для файла резервной копии. */
+    fun exportBackup(): String = Backup.encode(prefs.all)
+
+    /** Заменяет все данные содержимым копии. Сначала разбирает файл целиком, чтобы битый файл ничего не стёр. */
+    fun importBackup(text: String) {
+        val entries = Backup.decode(text)
+        val edit = prefs.edit().clear()
+        entries.forEach { (k, v) ->
+            when (v) {
+                is String -> edit.putString(k, v)
+                is Long -> edit.putLong(k, v)
+                is Int -> edit.putInt(k, v)
+                is Boolean -> edit.putBoolean(k, v)
+                is Float -> edit.putFloat(k, v)
+            }
+        }
+        edit.commit() // синхронно: сразу после восстановления приложение перезапускается и читает данные
+    }
 
     private fun ints(arr: JSONArray?) = if (arr == null) emptyList() else (0 until arr.length()).map { arr.getInt(it) }
 

@@ -23,7 +23,12 @@ private val REASONS = listOf(
 /** Создание профиля при первом запуске; с onCancel — редактирование. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(initial: Profile?, onCancel: (() -> Unit)?, onSave: (Profile) -> Unit) {
+fun ProfileScreen(
+    initial: Profile?,
+    onCancel: (() -> Unit)?,
+    extra: @Composable () -> Unit = {},
+    onSave: (Profile) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var birthday by rememberSaveable { mutableStateOf(initial?.birthday ?: "") }
     var occupation by rememberSaveable { mutableStateOf(initial?.occupation ?: "") }
@@ -72,6 +77,7 @@ fun ProfileScreen(initial: Profile?, onCancel: (() -> Unit)?, onSave: (Profile) 
                 enabled = name.isNotBlank(),
             ) { Text(if (initial == null) "Начать" else "Сохранить") }
             if (name.isBlank()) Text("Чтобы продолжить, введите имя", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            extra()
         }
     }
 

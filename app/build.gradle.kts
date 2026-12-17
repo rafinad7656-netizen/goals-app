@@ -49,4 +49,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     testImplementation("junit:junit:4.13.2")
+    // настоящий org.json для тестов резервной копии: в android.jar для тестов только заглушки
+    testImplementation("org.json:json:20240303")
 }

@@ -17,8 +17,24 @@ import androidx.compose.ui.unit.dp
 fun GoalsScreen(store: Store) {
     var goals by remember { mutableStateOf(store.goals()) }
     var expanded by remember { mutableStateOf<Int?>(null) }
+    var deleting by remember { mutableStateOf<Int?>(null) }
     fun update(new: List<Goal>) { goals = new; store.saveGoals(new) }
     val c = MaterialTheme.colorScheme
+
+    deleting?.let { i ->
+        val goal = goals[i]
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Удалить цель?") },
+            text = { Text("«${goal.title}» и все её шаги (${goal.tasks.size}) будут удалены.") },
+            confirmButton = {
+                TextButton({ update(goals.without(i)); expanded = null; deleting = null }) { Text("Удалить", color = Expense) }
+            },
+            dismissButton = { TextButton({ deleting = null }) { Text("Отмена") } },
+            shape = CardShape,
+            containerColor = c.surface,
+        )
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle("Цели") }
@@ -32,7 +48,10 @@ fun GoalsScreen(store: Store) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(goal.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         Text("${goal.tasks.count { it.done }}/${goal.tasks.size}", color = c.onSurfaceVariant)
-                        IconButton({ update(goals.without(i)); expanded = null }) {
+                        IconButton({
+                            // цель без шагов удаляем сразу, с шагами — после подтверждения
+                            if (goal.tasks.isEmpty()) { update(goals.without(i)); expanded = null } else deleting = i
+                        }) {
                             Icon(Icons.Default.Close, "Удалить цель", tint = c.onSurfaceVariant)
                         }
                     }

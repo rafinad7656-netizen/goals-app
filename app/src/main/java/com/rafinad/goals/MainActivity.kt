@@ -53,7 +53,8 @@ fun App(store: Store) {
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     val p = profile
     if (p == null || editingProfile) {
-        ProfileScreen(p, if (p == null) null else ({ editingProfile = false })) { new ->
+        // При первом запуске можно сразу восстановить данные со старого телефона
+        ProfileScreen(p, if (p == null) null else ({ editingProfile = false }), { BackupSection(store, canSave = p != null) }) { new ->
             store.saveProfile(new); profile = new; editingProfile = false
         }
         return

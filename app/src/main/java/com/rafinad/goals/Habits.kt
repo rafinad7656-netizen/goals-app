@@ -89,6 +89,10 @@ val DEFAULT_HABITS = buildHabits(emptyMap())
 
 fun Habit.plannedOn(date: LocalDate) = days.isEmpty() || date.dayOfWeek.value in days
 
+/** Напоминать только в дни по плану и если сегодня по привычке ещё ничего не отмечено. */
+fun shouldRemind(h: Habit, mark: HabitMark?, date: LocalDate) =
+    h.plannedOn(date) && (mark == null || (mark.level == 0 && mark.steps.isEmpty()))
+
 /** Уровень по доле выполненных пунктов. */
 fun levelFromSteps(done: Int, total: Int) = if (total == 0) 0 else (done * 10 + total - 1) / total
 
@@ -203,9 +207,11 @@ object Reminders {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) return Reminders.scheduleAll(ctx)
-        val habit = Store(ctx).habits().find { it.id == intent.getStringExtra("id") } ?: return
+        val store = Store(ctx)
+        val habit = store.habits().find { it.id == intent.getStringExtra("id") } ?: return
         if (habit.reminder.isBlank()) return
-        if (habit.plannedOn(LocalDate.now())) Reminders.show(ctx, habit)
+        val today = LocalDate.now()
+        if (shouldRemind(habit, store.marks(today)[habit.id], today)) Reminders.show(ctx, habit)
         Reminders.schedule(ctx, habit) // next day
     }
 }

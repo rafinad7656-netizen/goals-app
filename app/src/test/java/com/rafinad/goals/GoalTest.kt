@@ -124,4 +124,32 @@ class GoalTest {
         assertEquals(listOf(1, 9, 3), listOf(1, 2, 3).replace(1, 9))
         assertEquals(listOf(1, 3), listOf(1, 2, 3).without(1))
     }
+
+    @Test fun backupRoundTripKeepsTypes() {
+        val entries = mapOf(
+            "money" to "[{\"amount\":100}]", "start_balance" to 5_000_000_000L, "books_2026-12" to 3,
+            "flag" to true, "data.corrupt" to "broken",
+        )
+        val restored = Backup.decode(Backup.encode(entries))
+        assertEquals(entries - "data.corrupt", restored)
+        assertEquals(true, restored["start_balance"] is Long)
+        assertEquals(true, restored["books_2026-12"] is Int)
+    }
+
+    @Test fun backupRejectsForeignFiles() {
+        for (text in listOf("{}", "not json", "{\"app\":\"other\",\"version\":1,\"data\":{}}",
+                "{\"app\":\"com.rafinad.goals\",\"version\":99,\"data\":{}}")) {
+            assertEquals(text, true, runCatching { Backup.decode(text) }.exceptionOrNull() is IllegalArgumentException)
+        }
+    }
+
+    @Test fun noReminderWhenAlreadyDoneToday() {
+        val monday = java.time.LocalDate.of(2026, 11, 23)
+        val sport = DEFAULT_HABITS.first { it.id == "sport" }
+        assertEquals(true, shouldRemind(sport, null, monday))
+        assertEquals(true, shouldRemind(sport, HabitMark(), monday))
+        assertEquals(false, shouldRemind(sport, HabitMark(level = 4), monday))
+        assertEquals(false, shouldRemind(sport, HabitMark(steps = setOf(0)), monday))
+        assertEquals(false, shouldRemind(sport, null, monday.plusDays(1))) // вторник — не по плану
+    }
 }
