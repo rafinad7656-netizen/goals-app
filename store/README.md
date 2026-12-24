@@ -1,26 +1,22 @@
 # Публикация в Google Play
 
 ## Что уже готово в проекте
-- `targetSdk 36`, `versionCode 1`, `versionName 1.0`, идентификатор `com.rafinad.goals` (после публикации поменять нельзя).
+- `targetSdk 36`, `versionName 1.0`, идентификатор `com.rafinad.goals` (после публикации поменять нельзя).
 - Release-сборка со сжатием кода (R8) и подписью из секретов GitHub.
 - Графика: `icon-512.png` (значок 512×512), `feature-graphic.png` (обложка 1024×500). Перерисовать: `python store/make_art.py store`.
-- Политика конфиденциальности: `docs/privacy-policy.md` (публикуется через GitHub Pages, см. шаг 4).
+- Политика конфиденциальности: `docs/privacy-policy.md` (публикуется через GitHub Pages).
 - `versionCode` берётся из номера сборки GitHub Actions — у каждой загрузки в Play он новый автоматически.
 
-## Шаги
-1. **Аккаунт разработчика** — play.google.com/console, разовый взнос $25. Для личного аккаунта Google требует закрытое тестирование: 12 тестировщиков в течение 14 дней перед выпуском в продакшен.
-2. **Ключ загрузки (upload key)** — создаётся один раз. Хранить файл и пароли надёжно: без них обновления не выпустить.
-   ```
-   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-   ```
-3. **Секреты GitHub** — репозиторий → Settings → Secrets and variables → Actions:
-   - `KEYSTORE_BASE64` — содержимое `upload.jks` в base64 (`base64 -w0 upload.jks`, в PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.jks"))`)
-   - `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`upload`), `KEY_PASSWORD`
-   
-   После этого каждый push собирает `goals-app-release-aab` во вкладке Actions.
-4. **Политика конфиденциальности** — нужна публичная ссылка. Репозиторий публичный, поэтому подходит GitHub Pages: Settings → Pages → Source: «Deploy from a branch», ветка `main`, папка `/docs`. Ссылка: `https://rafinad7656-netizen.github.io/goals-app/privacy-policy`.
-5. **Скриншоты** — минимум 2 скриншота телефона (лучше 4–6). Удобнее всего снять на своём телефоне с заполненными данными: День, Привычки (с сериями), Цели (со сроками), Финансы, виджет на рабочем столе.
-6. В консоли создать приложение, загрузить `.aab`, заполнить разделы ниже.
+## Уже сделано
+- **Ключ загрузки** создан, секреты GitHub (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) заданы. Сам ключ и пароль лежат вне репозитория, в папке `goals-app-keys` на компьютере разработчика. Нужна копия в надёжном месте.
+- **Подписанный `.aab`**: вкладка Actions → последняя успешная сборка `main` → `goals-app-release-aab`.
+- **Политика конфиденциальности**: https://rafinad7656-netizen.github.io/goals-app/privacy-policy
+- **Скриншоты**: `store/screenshots/` (демонстрационные данные).
+
+## Осталось
+1. **Аккаунт разработчика**: play.google.com/console, разовый взнос $25 и проверка личности.
+2. В консоли создать приложение, вставить тексты и ответы ниже, загрузить графику, скриншоты и `.aab`.
+3. **Закрытое тестирование**: для нового личного аккаунта Google требует 12 тестировщиков в течение 14 дней подряд, после этого можно запросить выпуск для всех.
 
 ## Тексты для страницы в магазине
 
