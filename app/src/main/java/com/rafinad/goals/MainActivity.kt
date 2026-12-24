@@ -37,6 +37,12 @@ class MainActivity : ComponentActivity() {
         Reminders.scheduleAll(this)
         setContent { AppTheme { App(store) } }
     }
+
+    // Ушли из приложения — виджет показывает свежие дела и отметки
+    override fun onStop() {
+        super.onStop()
+        requestWidgetRefresh(this)
+    }
 }
 
 enum class Tab(val label: String, val icon: ImageVector) {
