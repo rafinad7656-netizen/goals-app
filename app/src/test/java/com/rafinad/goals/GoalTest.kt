@@ -152,4 +152,39 @@ class GoalTest {
         assertEquals(false, shouldRemind(sport, HabitMark(steps = setOf(0)), monday))
         assertEquals(false, shouldRemind(sport, null, monday.plusDays(1))) // вторник — не по плану
     }
+
+    @Test fun streakSkipsUnplannedDaysAndUnmarkedToday() {
+        val sport = DEFAULT_HABITS.first { it.id == "sport" } // пн и чт
+        val thu = java.time.LocalDate.of(2026, 11, 26)
+        val done = mapOf("sport" to HabitMark(level = 5))
+        val history = mapOf(thu to done, thu.minusDays(3) to done, thu.minusDays(7) to done) // чт, пн, прошлый чт
+        assertEquals(3, streak(sport, thu, history))
+        // сегодня пятница — не по плану, серия та же
+        assertEquals(3, streak(sport, thu.plusDays(1), history))
+        // в пн ещё не отмечено — серия держится до вечера
+        assertEquals(3, streak(sport, thu.plusDays(4), history))
+        // пропущенный пн прерывает серию
+        assertEquals(1, streak(sport, thu, history - thu.minusDays(3)))
+        assertEquals(0, streak(sport, thu, emptyMap()))
+    }
+
+    @Test fun monthProgressCountsPlannedDaysUpToToday() {
+        val sport = DEFAULT_HABITS.first { it.id == "sport" }
+        val today = java.time.LocalDate.of(2026, 11, 10) // вт; по плану были пн 2, чт 5, пн 9
+        val history = mapOf(java.time.LocalDate.of(2026, 11, 2) to mapOf("sport" to HabitMark(steps = setOf(1))))
+        assertEquals(1 to 3, monthProgress(sport, java.time.YearMonth.of(2026, 11), today, history))
+    }
+
+    @Test fun dayDeclension() {
+        assertEquals("1 день", days(1)); assertEquals("3 дня", days(3)); assertEquals("5 дней", days(5))
+        assertEquals("11 дней", days(11)); assertEquals("21 день", days(21)); assertEquals("22 дня", days(22))
+    }
+
+    @Test fun deadlineTexts() {
+        val today = java.time.LocalDate.of(2026, 12, 24)
+        assertEquals(DeadlineInfo("осталось 7 дней", false), deadlineInfo("2026-12-31", today))
+        assertEquals(DeadlineInfo("срок сегодня", false), deadlineInfo("2026-12-24", today))
+        assertEquals(DeadlineInfo("просрочено на 2 дня", true), deadlineInfo("2026-12-22", today))
+        assertEquals(null, deadlineInfo("", today))
+    }
 }

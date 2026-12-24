@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,6 +59,8 @@ fun HabitsScreen(store: Store, onSetup: () -> Unit) {
     val dayLevel = averageLevel(
         planned.map { marks[it.id]?.level ?: 0 } + bonus.mapNotNull { marks[it.id]?.level?.takeIf { l -> l > 0 } })
     val today = LocalDate.now()
+    // пересчитываем после каждой отметки: серия меняется сразу
+    val history = remember(marks) { store.history(today) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle("Привычки") }
@@ -73,7 +76,7 @@ fun HabitsScreen(store: Store, onSetup: () -> Unit) {
         }
         item { LevelCard(dayLevel) }
         items(planned, key = { it.id }) { h ->
-            HabitCard(store, h, marks[h.id] ?: HabitMark(), date, { mark(h.id, it) }) { editing = h }
+            HabitCard(store, h, marks[h.id] ?: HabitMark(), date, streak(h, today, history), { mark(h.id, it) }) { editing = h }
         }
         if (bonus.isNotEmpty()) {
             item {
@@ -81,9 +84,10 @@ fun HabitsScreen(store: Store, onSetup: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
             }
             items(bonus, key = { "b" + it.id }) { h ->
-                HabitCard(store, h, marks[h.id] ?: HabitMark(), date, { mark(h.id, it) }) { editing = h }
+                HabitCard(store, h, marks[h.id] ?: HabitMark(), date, streak(h, today, history), { mark(h.id, it) }) { editing = h }
             }
         }
+        if (habits.isNotEmpty()) item { MonthCard(habits, YearMonth.from(date), today, history) }
         item {
             OutlinedButton({ editing = Habit("", "", "check") }, Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Новая привычка")
@@ -130,7 +134,10 @@ private fun LevelCard(level: Float?) {
 }
 
 @Composable
-private fun HabitCard(store: Store, habit: Habit, mark: HabitMark, date: LocalDate, onMark: (HabitMark) -> Unit, onEdit: () -> Unit) {
+private fun HabitCard(
+    store: Store, habit: Habit, mark: HabitMark, date: LocalDate, streak: Int,
+    onMark: (HabitMark) -> Unit, onEdit: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = c.surface) {
@@ -140,6 +147,7 @@ private fun HabitCard(store: Store, habit: Habit, mark: HabitMark, date: LocalDa
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(habit.name, style = MaterialTheme.typography.titleMedium)
                     Text(habitSchedule(habit), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    if (streak >= 2) StreakLabel(streak)
                 }
                 Text("${mark.level}/10", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
                     color = if (mark.level > 0) Accent else c.onSurfaceVariant)
@@ -178,6 +186,35 @@ private fun HabitCard(store: Store, habit: Habit, mark: HabitMark, date: LocalDa
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StreakLabel(n: Int) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Accent)
+    Text(" ${days(n)} подряд", style = MaterialTheme.typography.labelMedium, color = Accent)
+}
+
+/** Итоги месяца: доля выполненных дней по плану для каждой привычки. */
+@Composable
+private fun MonthCard(habits: List<Habit>, month: YearMonth, today: LocalDate, history: Map<LocalDate, Map<String, HabitMark>>) {
+    val c = MaterialTheme.colorScheme
+    // история покрывает последний год — более ранние месяцы не показываем
+    if (month.atEndOfMonth() < today.minusDays(HISTORY_DAYS - 1)) return
+    Section("Итоги: ${month.format(MONTH_NAME)}") {
+        habits.forEach { h ->
+            val (done, planned) = monthProgress(h, month, today, history)
+            if (planned == 0) return@forEach
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(h.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("$done из ${days(planned)}", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+            }
+            LinearProgressIndicator(
+                progress = { done.toFloat() / planned },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(CircleShape),
+                color = Accent, trackColor = c.surfaceVariant,
+            )
         }
     }
 }
@@ -277,7 +314,8 @@ fun HabitsSummary(store: Store, onOpen: () -> Unit) {
     val habits = remember { store.habits() }
     val name = remember { store.profile()?.name.orEmpty() }
     val today = LocalDate.now()
-    val week = remember { (0L..6L).map { today.minusDays(it) }.associateWith { store.marks(it) } }
+    val history = remember { store.history(today) }
+    val week = history.filterKeys { it > today.minusDays(7) }
     val todayMarks = week[today].orEmpty()
     val c = MaterialTheme.colorScheme
 
@@ -305,8 +343,12 @@ fun HabitsSummary(store: Store, onOpen: () -> Unit) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 CategoryBadge(h.icon, income = true, size = 32.dp)
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(h.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        streak(h, today, history).takeIf { it >= 2 }?.let {
+                            Icon(Icons.Outlined.LocalFireDepartment, "Серия", Modifier.size(14.dp), tint = Accent)
+                            Text("$it  ", style = MaterialTheme.typography.labelMedium, color = Accent)
+                        }
                         Text(todayMarks[h.id]?.level?.let { "сегодня $it" } ?: "", style = MaterialTheme.typography.labelMedium,
                             color = c.onSurfaceVariant)
                     }

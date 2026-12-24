@@ -16,6 +16,7 @@ import android.os.Build
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -89,9 +90,44 @@ val DEFAULT_HABITS = buildHabits(emptyMap())
 
 fun Habit.plannedOn(date: LocalDate) = days.isEmpty() || date.dayOfWeek.value in days
 
+/** В этот день по привычке что-то сделано: уровень выше нуля или отмечен хотя бы один пункт. */
+fun HabitMark?.done() = this != null && (level > 0 || steps.isNotEmpty())
+
 /** Напоминать только в дни по плану и если сегодня по привычке ещё ничего не отмечено. */
-fun shouldRemind(h: Habit, mark: HabitMark?, date: LocalDate) =
-    h.plannedOn(date) && (mark == null || (mark.level == 0 && mark.steps.isEmpty()))
+fun shouldRemind(h: Habit, mark: HabitMark?, date: LocalDate) = h.plannedOn(date) && !mark.done()
+
+/** Насколько далеко назад считаем серию и сколько дней истории читаем для статистики. */
+const val HISTORY_DAYS = 366L
+
+/**
+ * Серия: сколько дней по плану подряд привычка выполнена. Дни не по плану серию не прерывают,
+ * сегодняшний ещё не отмеченный день — тоже: до вечера есть время.
+ */
+fun streak(h: Habit, today: LocalDate, history: Map<LocalDate, Map<String, HabitMark>>): Int {
+    var n = 0
+    var d = today
+    while (d > today.minusDays(HISTORY_DAYS)) {
+        if (h.plannedOn(d)) {
+            if (history[d]?.get(h.id).done()) n++ else if (d != today) break
+        }
+        d = d.minusDays(1)
+    }
+    return n
+}
+
+/** Итог месяца: (выполнено дней по плану, всего дней по плану) с начала месяца по сегодня. */
+fun monthProgress(h: Habit, month: YearMonth, today: LocalDate, history: Map<LocalDate, Map<String, HabitMark>>): Pair<Int, Int> {
+    val last = if (YearMonth.from(today) == month) today else month.atEndOfMonth()
+    val planned = generateSequence(month.atDay(1)) { it.plusDays(1) }.takeWhile { it <= last }.filter { h.plannedOn(it) }.toList()
+    return planned.count { history[it]?.get(h.id).done() } to planned.size
+}
+
+/** Склонение: 1 день, 2 дня, 5 дней. */
+fun days(n: Int) = "$n " + when {
+    n % 10 == 1 && n % 100 != 11 -> "день"
+    n % 10 in 2..4 && n % 100 !in 12..14 -> "дня"
+    else -> "дней"
+}
 
 /** Уровень по доле выполненных пунктов. */
 fun levelFromSteps(done: Int, total: Int) = if (total == 0) 0 else (done * 10 + total - 1) / total

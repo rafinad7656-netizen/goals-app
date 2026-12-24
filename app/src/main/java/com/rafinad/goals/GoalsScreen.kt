@@ -12,14 +12,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val DEADLINE_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", RU)
 
 @Composable
 fun GoalsScreen(store: Store) {
     var goals by remember { mutableStateOf(store.goals()) }
     var expanded by remember { mutableStateOf<Int?>(null) }
     var deleting by remember { mutableStateOf<Int?>(null) }
+    var pickingDeadline by remember { mutableStateOf<Int?>(null) }
     fun update(new: List<Goal>) { goals = new; store.saveGoals(new) }
     val c = MaterialTheme.colorScheme
+    val today = LocalDate.now()
+
+    pickingDeadline?.let { i ->
+        val goal = goals[i]
+        val current = runCatching { LocalDate.parse(goal.deadline) }.getOrNull()
+        DatePick(current, { pickingDeadline = null }, displayed = current ?: today) {
+            update(goals.replace(i, goal.copy(deadline = it.toString())))
+        }
+    }
 
     deleting?.let { i ->
         val goal = goals[i]
@@ -60,8 +74,23 @@ fun GoalsScreen(store: Store) {
                         modifier = Modifier.fillMaxWidth().padding(end = 12.dp).height(4.dp).clip(CircleShape),
                         color = Accent, trackColor = c.surfaceVariant,
                     )
+                    val info = deadlineInfo(goal.deadline, today)
+                    // выполненной цели срок уже не грозит
+                    val late = info?.overdue == true && goal.progress < 1f
+                    if (info != null) Text(
+                        "до ${LocalDate.parse(goal.deadline).format(DEADLINE_FORMAT)} · ${info.text}",
+                        Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall,
+                        color = if (late) Expense else c.onSurfaceVariant,
+                    )
                     if (expanded == i) {
-                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton({ pickingDeadline = i }, contentPadding = PaddingValues(0.dp)) {
+                                Text(if (goal.deadline.isBlank()) "Поставить срок" else "Изменить срок", color = Accent)
+                            }
+                            if (goal.deadline.isNotBlank()) TextButton({ update(goals.replace(i, goal.copy(deadline = ""))) }) {
+                                Text("Убрать срок", color = c.onSurfaceVariant)
+                            }
+                        }
                         TaskList(goal.tasks, "Добавить шаг") { update(goals.replace(i, goal.copy(tasks = it))) }
                     }
                 }

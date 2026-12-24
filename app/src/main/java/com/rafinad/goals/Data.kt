@@ -9,9 +9,23 @@ import java.time.YearMonth
 
 data class Task(val title: String, val done: Boolean = false)
 
-data class Goal(val title: String, val tasks: List<Task> = emptyList()) {
+/** deadline — ISO yyyy-MM-dd или пусто. */
+data class Goal(val title: String, val tasks: List<Task> = emptyList(), val deadline: String = "") {
     val progress: Float
         get() = if (tasks.isEmpty()) 0f else tasks.count { it.done }.toFloat() / tasks.size
+}
+
+/** Сколько осталось до срока: «осталось 7 дней», «срок сегодня», «просрочено на 2 дня»; overdue — для красного цвета. */
+data class DeadlineInfo(val text: String, val overdue: Boolean)
+
+fun deadlineInfo(deadline: String, today: LocalDate): DeadlineInfo? {
+    val d = runCatching { LocalDate.parse(deadline) }.getOrNull() ?: return null
+    val left = java.time.temporal.ChronoUnit.DAYS.between(today, d).toInt()
+    return when {
+        left > 0 -> DeadlineInfo("осталось ${days(left)}", false)
+        left == 0 -> DeadlineInfo("срок сегодня", false)
+        else -> DeadlineInfo("просрочено на ${days(-left)}", true)
+    }
 }
 
 data class Day(
@@ -134,11 +148,11 @@ class Store(context: Context) {
     private val prefs = context.getSharedPreferences("goals", Context.MODE_PRIVATE)
 
     fun goals(): List<Goal> = read(GOALS) { raw ->
-        objects(JSONArray(raw)).map { Goal(it.getString("title"), tasks(it.optJSONArray("tasks"))) }
+        objects(JSONArray(raw)).map { Goal(it.getString("title"), tasks(it.optJSONArray("tasks")), it.optString("deadline")) }
     } ?: emptyList()
 
     fun saveGoals(goals: List<Goal>) = write(GOALS, JSONArray(goals.map {
-        JSONObject().put("title", it.title).put("tasks", tasksJson(it.tasks))
+        JSONObject().put("title", it.title).put("tasks", tasksJson(it.tasks)).put("deadline", it.deadline)
     }))
 
     fun day(date: LocalDate): Day = read(dayKey(date)) { raw ->
@@ -221,6 +235,10 @@ class Store(context: Context) {
     fun saveMarks(date: LocalDate, marks: Map<String, HabitMark>) = write("habits_$date", JSONObject().apply {
         marks.forEach { (id, m) -> put(id, JSONObject().put("level", m.level).put("steps", JSONArray(m.steps.sorted()))) }
     })
+
+    /** Отметки привычек за последние HISTORY_DAYS дней — для серий и итогов месяца. */
+    fun history(today: LocalDate): Map<LocalDate, Map<String, HabitMark>> =
+        (0L until HISTORY_DAYS).map { today.minusDays(it) }.associateWith { marks(it) }
 
     fun books(month: YearMonth): Int = prefs.getInt("books_$month", 0)
 
