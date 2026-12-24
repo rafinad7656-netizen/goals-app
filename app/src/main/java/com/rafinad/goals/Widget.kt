@@ -1,6 +1,7 @@
 package com.rafinad.goals
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
@@ -143,8 +144,11 @@ private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
 suspend fun refreshWidgets(context: Context) {
     val widget = TodayWidget()
-    GlanceAppWidgetManager(context).getGlanceIds(TodayWidget::class.java).forEach { id ->
-        updateAppWidgetState(context, id) { it[VERSION] = (it[VERSION] ?: 0) + 1 }
+    val manager = GlanceAppWidgetManager(context)
+    // Список виджетов — у системы: getGlanceIds ищет по имени класса, которое R8 меняет от сборки к сборке
+    AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, TodayWidgetReceiver::class.java)).forEach {
+        val id = manager.getGlanceIdBy(it)
+        updateAppWidgetState(context, id) { state -> state[VERSION] = (state[VERSION] ?: 0) + 1 }
         widget.update(context, id)
     }
 }
