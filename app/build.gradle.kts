@@ -14,7 +14,8 @@ android {
         applicationId = "com.rafinad.goals"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // в CI — номер сборки, чтобы каждая загрузка в Play получала новый versionCode
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "1.0"
     }
     signingConfigs {
