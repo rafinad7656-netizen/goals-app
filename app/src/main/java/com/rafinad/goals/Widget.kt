@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -60,23 +61,28 @@ val widgetEdits = mutableIntStateOf(0)
 private val VERSION = intPreferencesKey("version")
 private val HABIT_ID = ActionParameters.Key<String>("habit")
 
+private data class WidgetData(val today: LocalDate, val day: Day, val habits: List<Habit>, val marks: Map<String, HabitMark>) {
+    companion object {
+        fun load(context: Context): WidgetData {
+            val store = Store(context)
+            val today = LocalDate.now()
+            return WidgetData(today, store.day(today), store.habits().filter { it.plannedOn(today) }, store.marks(today))
+        }
+    }
+}
+
 /** Виджет «Сегодня»: главная цель дня, дела и привычки на сегодня с отметкой прямо с рабочего стола. */
 class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            Content(context, currentState<Preferences>()[VERSION] ?: 0)
+            val version = currentState<Preferences>()[VERSION]
+            Content(remember(version) { WidgetData.load(context) })
         }
     }
 
-    /** version нужен только как параметр: без его изменения Compose пропустит перерисовку, и отметка не появится. */
-    @Suppress("UNUSED_PARAMETER")
     @Composable
-    private fun Content(context: Context, version: Int) {
-        val store = Store(context)
-        val today = LocalDate.now()
-        val day = store.day(today)
-        val marks = store.marks(today)
-        val habits = store.habits().filter { it.plannedOn(today) }
+    private fun Content(data: WidgetData) {
+        val (today, day, habits, marks) = data
         val tasks = day.work + day.home
         val small = TextStyle(color = WMuted, fontSize = 13.sp)
 
