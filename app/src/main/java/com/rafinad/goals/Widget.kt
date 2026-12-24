@@ -3,6 +3,7 @@ package com.rafinad.goals
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -50,6 +51,9 @@ private val WIDGET_DATE = DateTimeFormatter.ofPattern("d MMMM, EEEE", RU)
 private val WText = ColorProvider(day = Ink, night = Paper)
 private val WMuted = ColorProvider(day = Ink.copy(alpha = 0.62f), night = Paper.copy(alpha = 0.62f))
 private val WAccent = ColorProvider(day = Accent, night = Accent)
+
+/** Сколько раз отметки меняли из виджета: открытый экран приложения перечитывает данные, а не затирает их старыми. */
+val widgetEdits = mutableIntStateOf(0)
 
 /** Счётчик в состоянии виджета: его изменение заставляет виджет перечитать данные. */
 private val VERSION = intPreferencesKey("version")
@@ -118,6 +122,7 @@ class ToggleHabit : ActionCallback {
         val marks = store.marks(today)
         val mark = if (marks[id].done()) HabitMark() else HabitMark(10, habit.steps.indices.toSet())
         store.saveMarks(today, marks + (id to mark))
+        widgetEdits.intValue++
         refreshWidgets(context)
     }
 }

@@ -101,14 +101,16 @@ fun App(store: Store) {
     ) { pad ->
         // клавиатура поднимает содержимое, поле ввода остаётся видно
         Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding()) {
-            when (tab) {
-                Tab.DAY -> DayScreen(store, date, QUOTES[tip], nextTip, { editingProfile = true }, { tab = Tab.HABITS }) {
-                    date = LocalDate.now()
+            key(widgetEdits.intValue) {
+                when (tab) {
+                    Tab.DAY -> DayScreen(store, date, QUOTES[tip], nextTip, { editingProfile = true }, { tab = Tab.HABITS }) {
+                        date = LocalDate.now()
+                    }
+                    Tab.HABITS -> HabitsScreen(store) { setup = true }
+                    Tab.CALENDAR -> CalendarScreen(store, date) { date = it; tab = Tab.DAY }
+                    Tab.GOALS -> GoalsScreen(store)
+                    Tab.MONEY -> MoneyScreen(store)
                 }
-                Tab.HABITS -> HabitsScreen(store) { setup = true }
-                Tab.CALENDAR -> CalendarScreen(store, date) { date = it; tab = Tab.DAY }
-                Tab.GOALS -> GoalsScreen(store)
-                Tab.MONEY -> MoneyScreen(store)
             }
         }
     }
