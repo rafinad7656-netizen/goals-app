@@ -18,7 +18,7 @@
    - `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`upload`), `KEY_PASSWORD`
    
    После этого каждый push собирает `goals-app-release-aab` во вкладке Actions.
-4. **Политика конфиденциальности** — нужна публичная ссылка. Репозиторий публичный, поэтому подходит GitHub Pages: Settings → Pages → Source: «Deploy from a branch», ветка `main`, папка `/docs`. Ссылка: `https://rafinad7656-netizen.github.io/goals-app/privacy-policy`. Перед публикацией впишите в политику контактный email.
+4. **Политика конфиденциальности** — нужна публичная ссылка. Репозиторий публичный, поэтому подходит GitHub Pages: Settings → Pages → Source: «Deploy from a branch», ветка `main`, папка `/docs`. Ссылка: `https://rafinad7656-netizen.github.io/goals-app/privacy-policy`.
 5. **Скриншоты** — минимум 2 скриншота телефона (лучше 4–6). Удобнее всего снять на своём телефоне с заполненными данными: День, Привычки (с сериями), Цели (со сроками), Финансы, виджет на рабочем столе.
 6. В консоли создать приложение, загрузить `.aab`, заполнить разделы ниже.
 
