@@ -122,6 +122,9 @@ fun monthProgress(h: Habit, month: YearMonth, today: LocalDate, history: Map<Loc
     return planned.count { history[it]?.get(h.id).done() } to planned.size
 }
 
+/** Родительный падеж: из 1 дня, из 2 дней, из 21 дня. */
+fun ofDays(n: Int) = "$n " + if (n % 10 == 1 && n % 100 != 11) "дня" else "дней"
+
 /** Склонение: 1 день, 2 дня, 5 дней. */
 fun days(n: Int) = "$n " + when {
     n % 10 == 1 && n % 100 != 11 -> "день"

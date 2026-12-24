@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
@@ -20,7 +21,6 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
@@ -46,8 +46,7 @@ import java.time.format.DateTimeFormatter
 
 private val WIDGET_DATE = DateTimeFormatter.ofPattern("d MMMM, EEEE", RU)
 
-// Те же три цвета, что в приложении: бумага, чернила, зелёный акцент
-private val WBackground = ColorProvider(day = Paper, night = Ink)
+// Те же три цвета, что в приложении: бумага, чернила, зелёный акцент. Фон — в widget_background: cornerRadius работает только с Android 12
 private val WText = ColorProvider(day = Ink, night = Paper)
 private val WMuted = ColorProvider(day = Ink.copy(alpha = 0.62f), night = Paper.copy(alpha = 0.62f))
 private val WAccent = ColorProvider(day = Accent, night = Accent)
@@ -60,13 +59,14 @@ private val HABIT_ID = ActionParameters.Key<String>("habit")
 class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            currentState<Preferences>()[VERSION] // подписка на обновления
-            Content(context)
+            Content(context, currentState<Preferences>()[VERSION] ?: 0)
         }
     }
 
+    /** version нужен только как параметр: без его изменения Compose пропустит перерисовку, и отметка не появится. */
+    @Suppress("UNUSED_PARAMETER")
     @Composable
-    private fun Content(context: Context) {
+    private fun Content(context: Context, version: Int) {
         val store = Store(context)
         val today = LocalDate.now()
         val day = store.day(today)
@@ -76,7 +76,7 @@ class TodayWidget : GlanceAppWidget() {
         val small = TextStyle(color = WMuted, fontSize = 13.sp)
 
         Column(
-            GlanceModifier.fillMaxSize().background(WBackground).cornerRadius(20.dp).padding(14.dp)
+            GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_background)).padding(14.dp)
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
             Text(today.format(WIDGET_DATE), style = small)

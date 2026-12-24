@@ -208,7 +208,7 @@ private fun MonthCard(habits: List<Habit>, month: YearMonth, today: LocalDate, h
             if (planned == 0) return@forEach
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(h.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("$done из ${days(planned)}", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                Text("$done из ${ofDays(planned)}", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
             }
             LinearProgressIndicator(
                 progress = { done.toFloat() / planned },
